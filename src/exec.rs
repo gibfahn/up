@@ -5,6 +5,7 @@ use camino::Utf8Path;
 use duct::Expression;
 use std::ffi::OsString;
 use std::fmt::Write;
+use std::fs::File;
 use std::io;
 use std::process::Output;
 use tracing::Level;
@@ -126,6 +127,9 @@ pub trait UpDuct {
     */
     fn run_with_path(&self, path: &Utf8Path) -> io::Result<Output>;
 
+    /// Run with the stdout sent to an already-open file.
+    fn run_with_file(&self, file: File) -> io::Result<Output>;
+
     /// Run with the stdout inherited from the parent process.
     fn run_with_inherit(&self) -> io::Result<Output>;
 }
@@ -145,6 +149,14 @@ impl UpDuct for Expression {
         // So we need to be able to use it here.
         #[allow(clippy::disallowed_methods)]
         self.stdout_path(path).run()
+    }
+
+    /// Run with the stdout sent to an already-open file.
+    fn run_with_file(&self, file: File) -> io::Result<Output> {
+        // This method is blocked elsewhere to force people to use the `.run_with*()` functions.
+        // So we need to be able to use it here.
+        #[allow(clippy::disallowed_methods)]
+        self.stdout_file(file).run()
     }
 
     /// Run with the stdout inherited from the parent process.

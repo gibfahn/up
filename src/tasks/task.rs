@@ -24,6 +24,7 @@ use std::collections::HashMap;
 use std::fmt;
 use std::fmt::Display;
 use std::fs;
+use std::fs::OpenOptions;
 use std::process::Output;
 use std::string::String;
 use std::time::Duration;
@@ -301,10 +302,13 @@ impl Task {
         let output = if console {
             command.run_with_inherit()
         } else {
-            command
-                .stdin_null()
-                .stderr_path(&task_output_file)
-                .run_with_path(&task_output_file)
+            // Open once in append mode so stdout and stderr don't overwrite each other, and the
+            // run command doesn't overwrite the run_if command output.
+            OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(&task_output_file)
+                .and_then(|file| command.stdin_null().stderr_to_stdout().run_with_file(file))
         };
 
         let output = output.map_err(|e| {
