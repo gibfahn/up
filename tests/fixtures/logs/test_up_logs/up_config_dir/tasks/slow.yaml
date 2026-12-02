@@ -1,0 +1,11 @@
+# Writes to stdout and stderr, then waits (up to 20s) for the test to create a `release` file in the
+# task's working directory (the task temp dir) before finishing.
+# Avoids `$` as up expands env vars in commands.
+run_cmd:
+  - /bin/sh
+  - -c
+  - |
+    echo slow-stdout
+    echo slow-stderr >&2
+    yes | head -n 200 | while read -r _; do [ -e release ] && break; sleep 0.1; done
+    echo slow-done

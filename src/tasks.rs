@@ -5,13 +5,14 @@ use self::task::CommandType;
 use self::task::Task;
 use crate::config;
 use crate::env::get_env;
+use crate::run_state;
+use crate::run_state::RunLock;
 use crate::tasks::task::TaskStatus;
 use crate::utils::files;
 use crate::utils::user::current_user_is_root;
 use crate::utils::user::get_and_keep_sudo;
 use camino::Utf8Path;
 use camino::Utf8PathBuf;
-use chrono::SecondsFormat;
 use color_eyre::eyre::Result;
 use color_eyre::eyre::bail;
 use color_eyre::eyre::eyre;
@@ -178,14 +179,9 @@ pub fn run(
     match tasks_action {
         TasksAction::List => println!("{}", tasks.keys().join("\n")),
         TasksAction::Run => {
-            let run_tempdir = config.temp_dir.join(format!(
-                "runs/{start_time}",
-                start_time = config
-                    .start_time
-                    .to_rfc3339_opts(SecondsFormat::AutoSi, true)
-                    // : is not an allowed filename character in Finder.
-                    .replace(':', "_")
-            ));
+            let run_tempdir = run_state::run_dir(&config.temp_dir, &config.start_time);
+            // Held until the run finishes, so `up logs` knows this run is live.
+            let _run_lock = RunLock::acquire(&run_tempdir)?;
 
             run_tasks(
                 bootstrap_tasks,
@@ -214,6 +210,16 @@ fn run_tasks(
     // Has to be top-level so span continues for whole run.
     let mut _header_span;
     let mut header_set_up = false;
+    // Create all the task dirs up front so `up logs` can show queued tasks.
+    for task_name in bootstrap_tasks.iter().chain(
+        tasks
+            .iter()
+            .filter(|(_, task)| task.config.auto_run.unwrap_or(true))
+            .map(|(name, _)| name),
+    ) {
+        create_task_tempdir(temp_dir, task_name)?;
+    }
+
     let mut console = console_opt.unwrap_or(true);
     if !console {
         // Don't want the live header if in console mode.
@@ -345,9 +351,15 @@ fn run_task(
         Ok(out)
     };
 
+    if let Err(e) = run_state::mark_started(task_tempdir) {
+        warn!("Failed to record task start: {e:?}");
+    }
     let now = Instant::now();
     task.run(env_fn, env, task_tempdir, console);
     let elapsed_time = now.elapsed();
+    if let Err(e) = run_state::mark_finished(task_tempdir, &task.status) {
+        warn!("Failed to record task status: {e:?}");
+    }
     if elapsed_time > Duration::from_mins(1) {
         warn!("Task took {elapsed_time:?}");
     }

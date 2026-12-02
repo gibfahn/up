@@ -8,6 +8,7 @@ use crate::log;
 use crate::opts::GenerateGitConfig;
 use crate::opts::LinkOptions;
 use crate::opts::UpdateSelfOptions;
+use crate::run_state::OUTPUT_FILE;
 use crate::tasks;
 use crate::tasks::ResolveEnv;
 use crate::tasks::TaskError as E;
@@ -288,7 +289,7 @@ impl Task {
         console: bool,
     ) -> Result<bool, E> {
         let now = Instant::now();
-        let task_output_file = task_tempdir.join("task_stdout_stderr.txt");
+        let task_output_file = task_tempdir.join(OUTPUT_FILE);
 
         let command = cmd_log(
             Level::DEBUG,

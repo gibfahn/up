@@ -71,7 +71,9 @@ pub mod errors;
 pub mod exec;
 mod faketty;
 mod generate;
+mod logs;
 pub mod opts;
+mod run_state;
 pub mod tasks;
 pub mod utils;
 
@@ -136,6 +138,9 @@ pub fn run(opts: Opts) -> Result<()> {
         Some(SubCommand::Run(ref _cmd_opts)) => {
             let config = UpConfig::from(opts)?;
             tasks::run(&config, TasksDir::Tasks, TasksAction::Run)?;
+        }
+        Some(SubCommand::Logs(cmd_opts)) => {
+            logs::run(cmd_opts, &opts.temp_dir)?;
         }
         Some(SubCommand::Faketty(cmd_opts)) => {
             faketty::run(cmd_opts)?;

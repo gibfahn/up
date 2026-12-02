@@ -149,6 +149,25 @@ pub(crate) enum SubCommand {
     /// List available tasks.
     List(RunOptions),
     /**
+    Show what the current `up run` is doing, or view task logs.
+
+    Shows the most recent running `up run`, or the most recent run if none are running.
+    If the run is still going and stdout is a terminal, keeps refreshing until the run finishes.
+
+    EXAMPLES:
+
+    ❯ up logs           # Show the latest output of each running task.
+
+    ❯ up logs --once    # Print the current state once and exit.
+
+    ❯ up logs --all     # Show the state of all tasks, with their last line of output.
+
+    ❯ up logs brew      # View the brew task's output in less.
+
+    ❯ up logs brew rust # View the brew and rust tasks' output in tmux panes.
+    */
+    Logs(LogsOptions),
+    /**
     Runs a command in a fake tty.
     */
     Faketty(FakettyOptions),
@@ -208,6 +227,24 @@ pub(crate) struct RunOptions {
     */
     #[clap(long, value_delimiter = ',')]
     pub(crate) exclude_tasks: Option<Vec<String>>,
+}
+
+/// Options passed to `up logs`.
+#[derive(Debug, Clone, Parser, Default)]
+pub(crate) struct LogsOptions {
+    /// Print the current state once and exit, rather than refreshing until the run finishes.
+    /// Implied if stdout is not a terminal.
+    #[clap(short, long)]
+    pub(crate) once: bool,
+    /// Show a table of all tasks (including finished and queued ones), rather than the output of
+    /// running tasks.
+    #[clap(short, long)]
+    pub(crate) all: bool,
+    /**
+    Tasks to view the output of. One task is opened in less, multiple tasks are opened in a new
+    tmux session with a pane per task.
+    */
+    pub(crate) tasks: Vec<String>,
 }
 
 /// Options passed to `up link`.
