@@ -21,6 +21,7 @@ const EXPECTED_DEFAULTS_VALUE: &str = r#"{
     };
     AppleKeyboardUIMode = 2;
     AppleWindowTabbingMode = always;
+    BinaryData = {length = 11, bytes = 0x48656c6c6f20776f726c64};
     CustomHeaders =     (
         "List-ID",
         "Message-ID",
@@ -126,6 +127,18 @@ fn test_up_run_passing() -> Result<()> {
                 "read-type",
                 "co.fahn.up.test-up_run_passing",
                 "CustomHeaders"
+            )
+            .read()
+            .unwrap()
+        );
+
+        ensure_eq!(
+            "Type is data",
+            cmd!(
+                "defaults",
+                "read-type",
+                "co.fahn.up.test-up_run_passing",
+                "BinaryData"
             )
             .read()
             .unwrap()

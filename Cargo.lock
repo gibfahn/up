@@ -2729,6 +2729,7 @@ name = "up"
 version = "0.18.1"
 dependencies = [
  "assert_cmd",
+ "base64 0.22.1",
  "camino",
  "chrono",
  "clap",

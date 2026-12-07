@@ -198,6 +198,16 @@ fn test_defaults_write_local() -> Result<()> {
             up_set_value: r#""new value\nnew line 2""#,
             defaults_check_value: "new value\nnew line 2",
         },
+        TestCase {
+            name: "basic_data",
+            defaults_type: "data",
+            // "Hello" as hex.
+            orig_defaults_set_value: "48656c6c6f",
+            orig_up_check_value: "!data SGVsbG8=",
+            // "World" as base64.
+            up_set_value: "!data V29ybGQ=",
+            defaults_check_value: "{length = 5, bytes = 0x576f726c64}",
+        },
         // Check swapping an array to a dict works.
         TestCase {
             name: "array_to_dict",

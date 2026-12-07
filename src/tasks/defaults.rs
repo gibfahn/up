@@ -55,6 +55,18 @@ data:
     AutomaticDownload: true
 ```
 
+## Binary data
+
+Binary data values are base64-encoded with a `!data` tag (this is also how `up defaults read` prints
+them). Long values can be wrapped over multiple lines.
+
+```yaml
+run_lib: defaults
+data:
+  com.example.app:
+    SomeBinaryValue: !data SGVsbG8gd29ybGQ=
+```
+
 */
 
 mod plist_utils;
@@ -68,7 +80,8 @@ use crate::tasks::defaults::DefaultsError as E;
 use crate::tasks::defaults::plist_utils::get_plist_value_type;
 use crate::tasks::defaults::plist_utils::plist_path;
 use crate::tasks::defaults::plist_utils::write_defaults_values;
-use crate::tasks::defaults::ser::replace_data_in_plist;
+use crate::tasks::defaults::ser::plist_to_yaml;
+use crate::tasks::defaults::ser::yaml_to_plist;
 use crate::tasks::task::TaskStatus;
 use camino::Utf8Path;
 use camino::Utf8PathBuf;
@@ -77,7 +90,9 @@ use color_eyre::eyre::Result;
 use color_eyre::eyre::eyre;
 use displaydoc::Display;
 use itertools::Itertools;
-use serde_derive::Deserialize;
+use serde::Deserialize;
+use serde::Deserializer;
+use serde::de::Error as _;
 use serde_derive::Serialize;
 use std::collections::HashMap;
 use std::io::Read;
@@ -114,8 +129,28 @@ impl ResolveEnv for DefaultsConfig {
 }
 
 /// Configuration for a defaults run library command.
-#[derive(Debug, Default, Serialize, Deserialize)]
+#[derive(Debug, Default, Serialize)]
 pub struct DefaultsConfig(HashMap<String, HashMap<String, plist::Value>>);
+
+impl<'de> Deserialize<'de> for DefaultsConfig {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        // Go via yaml values so we can convert `!data` tags to binary data.
+        HashMap::<String, HashMap<String, serde_yaml::Value>>::deserialize(deserializer)?
+            .into_iter()
+            .map(|(domain, prefs)| {
+                let prefs = prefs
+                    .into_iter()
+                    .map(|(key, value)| Ok((key, yaml_to_plist(value).map_err(D::Error::custom)?)))
+                    .collect::<Result<_, D::Error>>()?;
+                Ok((domain, prefs))
+            })
+            .collect::<Result<_, _>>()
+            .map(Self)
+    }
+}
 
 /// Run a defaults run library command.
 pub(crate) fn run(config: DefaultsConfig, up_dir: &Utf8Path) -> Result<TaskStatus> {
@@ -420,23 +455,13 @@ pub(crate) fn read(current_host: bool, defaults_opts: DefaultsReadOptions) -> Re
         None => &plist,
     };
 
-    let serialization_result = serde_yaml::to_string(value);
-    let serialized_string = if let Ok(s) = serialization_result {
-        s
-    } else {
-        warn!(
-            "Serializing plist value to YAML failed, assuming this is because it contained binary \
-             data and replacing that with hex-encoded binary data. This is incorrect, but allows \
-             the output to be printed."
-        );
-        let mut value = value.clone();
-        replace_data_in_plist(&mut value).map_err(|e| E::EyreError { source: e })?;
-        serde_yaml::to_string(&value).map_err(|e| E::SerializationFailed {
+    let serialized_string = plist_to_yaml(value)
+        .and_then(|yaml_value| serde_yaml::to_string(&yaml_value))
+        .map_err(|e| E::SerializationFailed {
             domain,
             key,
             source: e,
-        })?
-    };
+        })?;
     print!("{serialized_string}");
     Ok(())
 }
@@ -471,8 +496,9 @@ pub(crate) fn write(
     debug!("Domain: {domain:?}, Key: {key:?}, Value: {value:?}");
     let mut prefs = HashMap::new();
 
-    let new_value: plist::Value =
-        serde_yaml::from_str(&value).map_err(|e| E::DeSerializationFailed {
+    let new_value = serde_yaml::from_str(&value)
+        .and_then(yaml_to_plist)
+        .map_err(|e| E::DeSerializationFailed {
             domain: domain.clone(),
             key: key.clone(),
             value: value.clone(),

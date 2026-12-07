@@ -16,6 +16,9 @@ data:
 
     HintCharacters: tnseriaodhplfuwyq;gjvmc,x.z/bk4738291056
 
+    # Binary data, base64-encoded ("Hello world").
+    BinaryData: !data SGVsbG8gd29ybGQ=
+
     # Write hammerspoon config to alternate location.
     MJConfigFile: ~/.config/hammerspoon/init.lua
 
