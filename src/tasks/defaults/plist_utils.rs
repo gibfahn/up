@@ -9,7 +9,9 @@ use camino::Utf8PathBuf;
 use duct::Expression;
 use itertools::Itertools;
 use plist::Dictionary;
+use plist::Value;
 use std::collections::HashMap;
+use std::fmt;
 use std::fs;
 use std::fs::File;
 use std::io::Read;
@@ -20,6 +22,42 @@ use tracing::warn;
 
 /// A value or key-value pair that means "insert existing values here" for arrays and dictionaries.
 const ELLIPSIS: &str = "...";
+
+/// Max number of bytes of binary data to show when logging plist values.
+const LOG_DATA_MAX_BYTES: usize = 32;
+
+/// Debug-formats a plist value for logging, showing binary data as (truncated) hex.
+struct LogValue<'a>(&'a Value);
+
+impl fmt::Debug for LogValue<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.0 {
+            Value::Array(arr) => {
+                f.write_str("Array(")?;
+                f.debug_list().entries(arr.iter().map(LogValue)).finish()?;
+                f.write_str(")")
+            }
+            Value::Dictionary(dict) => {
+                f.write_str("Dictionary(")?;
+                f.debug_map()
+                    .entries(dict.iter().map(|(k, v)| (k, LogValue(v))))
+                    .finish()?;
+                f.write_str(")")
+            }
+            Value::Data(bytes) => {
+                f.write_str("Data(")?;
+                for byte in bytes.iter().take(LOG_DATA_MAX_BYTES) {
+                    write!(f, "{byte:02x}")?;
+                }
+                if bytes.len() > LOG_DATA_MAX_BYTES {
+                    write!(f, "... ({} bytes)", bytes.len())?;
+                }
+                f.write_str(")")
+            }
+            _ => fmt::Debug::fmt(self.0, f),
+        }
+    }
+}
 
 /**
 Get the path to the plist file given a domain.
@@ -190,8 +228,9 @@ pub(super) fn write_defaults_values(
             })?
             .get(&key);
         debug!(
-            "Working out whether we need to change the default {domain} {key}: {old_value:?} -> \
-             {new_value:?}"
+            "Working out whether we need to change the default {domain} {key}: {:?} -> {:?}",
+            old_value.map(LogValue),
+            LogValue(&new_value),
         );
 
         // Handle `...` values in arrays or dicts provided in input.
@@ -207,7 +246,11 @@ pub(super) fn write_defaults_values(
 
         values_changed = true;
 
-        info!("Changing default {domain} {key}: {old_value:?} -> {new_value:?}",);
+        info!(
+            "Changing default {domain} {key}: {:?} -> {:?}",
+            old_value.map(LogValue),
+            LogValue(&new_value),
+        );
 
         let plist_type = get_plist_value_type(&plist_value);
         trace!("Plist type: {plist_type:?}");
@@ -392,11 +435,34 @@ fn replace_ellipsis_dict(new_value: &mut plist::Value, old_value: Option<&plist:
 #[cfg(target_os = "macos")]
 #[cfg(test)]
 mod tests {
+    use super::LogValue;
     use crate::utils::mac;
     use camino::Utf8PathBuf;
     use color_eyre::Result;
+    use plist::Value;
     use serial_test::serial;
     use testutils::ensure_eq;
+
+    #[test]
+    fn test_log_value_truncates_data() -> Result<()> {
+        let value = Value::Array(vec![
+            Value::Data(b"Hello".to_vec()),
+            Value::Dictionary(plist::Dictionary::from_iter([(
+                "long",
+                Value::Data(vec![0xab; 100]),
+            )])),
+            Value::String("str".to_owned()),
+        ]);
+        ensure_eq!(
+            format!(
+                "Array([Data(48656c6c6f), Dictionary({{\"long\": Data({}... (100 bytes))}}), \
+                 String(\"str\")])",
+                "ab".repeat(32)
+            ),
+            format!("{:?}", LogValue(&value))
+        );
+        Ok(())
+    }
 
     #[test]
     #[serial(home_dir)] // Test relies on or changes the $HOME env var.
