@@ -1,42 +1,38 @@
 stable: Pulling from clux/muslrust
-a91ffad96809: Pulling fs layer
-00d57759a07d: Pulling fs layer
-2e30249cb00a: Pulling fs layer
-102b2e0f9732: Pulling fs layer
-7315dbb7365a: Pulling fs layer
-63334b69e9d7: Pulling fs layer
-bbf44906b39f: Pulling fs layer
-5fd6c348b79c: Pulling fs layer
-5fd6c348b79c: Waiting
-bbf44906b39f: Waiting
-63334b69e9d7: Waiting
-102b2e0f9732: Waiting
-7315dbb7365a: Waiting
-2e30249cb00a: Verifying Checksum
-2e30249cb00a: Download complete
-a91ffad96809: Verifying Checksum
-a91ffad96809: Download complete
-a91ffad96809: Pull complete
-102b2e0f9732: Verifying Checksum
-102b2e0f9732: Download complete
-63334b69e9d7: Verifying Checksum
-63334b69e9d7: Download complete
-bbf44906b39f: Verifying Checksum
-bbf44906b39f: Download complete
-5fd6c348b79c: Verifying Checksum
-5fd6c348b79c: Download complete
-00d57759a07d: Verifying Checksum
-00d57759a07d: Download complete
-7315dbb7365a: Verifying Checksum
-7315dbb7365a: Download complete
-00d57759a07d: Pull complete
-2e30249cb00a: Pull complete
-102b2e0f9732: Pull complete
-7315dbb7365a: Pull complete
-63334b69e9d7: Pull complete
-bbf44906b39f: Pull complete
-5fd6c348b79c: Pull complete
-Digest: sha256:398b1c95b7eb7976a07aa316b99f8b35c7cc2c91953e57d2bec0e49b1fb762ef
+d9711e48cf8a: Already exists
+cb456b7bdd30: Already exists
+a040ea093d6d: Pulling fs layer
+e198253da44d: Pulling fs layer
+7a15809097f2: Pulling fs layer
+d7874af30d45: Pulling fs layer
+1e6453e71eef: Pulling fs layer
+eb53eb9831a7: Pulling fs layer
+839891e5408a: Pulling fs layer
+1e6453e71eef: Waiting
+d7874af30d45: Waiting
+eb53eb9831a7: Waiting
+839891e5408a: Waiting
+7a15809097f2: Verifying Checksum
+7a15809097f2: Download complete
+e198253da44d: Verifying Checksum
+e198253da44d: Download complete
+1e6453e71eef: Verifying Checksum
+1e6453e71eef: Download complete
+eb53eb9831a7: Verifying Checksum
+eb53eb9831a7: Download complete
+839891e5408a: Download complete
+a040ea093d6d: Verifying Checksum
+a040ea093d6d: Download complete
+d7874af30d45: Verifying Checksum
+d7874af30d45: Download complete
+a040ea093d6d: Pull complete
+e198253da44d: Pull complete
+7a15809097f2: Pull complete
+d7874af30d45: Pull complete
+1e6453e71eef: Pull complete
+eb53eb9831a7: Pull complete
+839891e5408a: Pull complete
+Digest: sha256:7bdbbfa193656a8d28820fb224bbbaf1b914e0e7d89de6f19b545c19dc6d9fa8
 Status: Downloaded newer image for clux/muslrust:stable
 docker.io/clux/muslrust:stable
 # Command-Line Help for `up`
@@ -62,6 +58,7 @@ This document contains the help content for the `up` command-line program.
 * [`up doc manpages`↴](#up-doc-manpages)
 * [`up doc markdown`↴](#up-doc-markdown)
 * [`up list`↴](#up-list)
+* [`up logs`↴](#up-logs)
 * [`up faketty`↴](#up-faketty)
 
 ## `up`
@@ -90,6 +87,7 @@ For debugging, run with `RUST_LIB_BACKTRACE=1` to show error/panic traces. Logs 
 * `self` — Update the up CLI itself
 * `doc` — Generate various docs or completions for up
 * `list` — List available tasks
+* `logs` — Show what the current `up run` is doing, or view task logs
 * `faketty` — Runs a command in a fake tty
 
 ###### **Options:**
@@ -419,6 +417,37 @@ List available tasks
    EXAMPLES:
 
    ❯ up run --exclude-tasks=brew,slowtask --exclude-tasks=otherslowtask
+
+
+
+## `up logs`
+
+Show what the current `up run` is doing, or view task logs.
+
+Shows the most recent running `up run`, or the most recent run if none are running. If the run is still going and stdout is a terminal, keeps refreshing until the run finishes.
+
+EXAMPLES:
+
+❯ up logs           # Show the latest output of each running task.
+
+❯ up logs --once    # Print the current state once and exit.
+
+❯ up logs --all     # Show the state of all tasks, with their last line of output.
+
+❯ up logs brew      # View the brew task's output in less.
+
+❯ up logs brew rust # View the brew and rust tasks' output in tmux panes.
+
+**Usage:** `up logs [OPTIONS] [TASKS]...`
+
+###### **Arguments:**
+
+* `<TASKS>` — Tasks to view the output of. One task is opened in less, multiple tasks are opened in a new tmux session with a pane per task.
+
+###### **Options:**
+
+* `-o`, `--once` — Print the current state once and exit, rather than refreshing until the run finishes. Implied if stdout is not a terminal
+* `-a`, `--all` — Show a table of all tasks (including finished and queued ones), rather than the output of running tasks
 
 
 

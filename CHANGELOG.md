@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.18.2](https://github.com/gibfahn/up/releases/tag/0.18.2) (2026-12-10)
+
+### Bug Fixes
+- cargo: fix new cargo manifest warnings ([cd9581e](https://github.com/gibfahn/up/commit/cd9581e6cd7e93458a46389c8c5611ebac146293))
+- defaults: truncate binary data when logging changed values ([204fedb](https://github.com/gibfahn/up/commit/204fedbfd8e054e9152c6dae57ec6c917d6692d0))
+- faketty: work around new unreachable_code warning in nightly ([adae6bf](https://github.com/gibfahn/up/commit/adae6bfda8ee5dda01c19736d95436f917d2ba10))
+- link: don't resolve symlinks in the from/to directories ([220a751](https://github.com/gibfahn/up/commit/220a751b1dde2a740d6b642efb4e9ab312c38811))
+- task: stop stdout and stderr overwriting each other in task output ([dcc4cd6](https://github.com/gibfahn/up/commit/dcc4cd6eb8147eae163d7bb7df6530a74145f35e))
+
+### Features
+- defaults: read and write binary data as `!data <base64>` ([ca53429](https://github.com/gibfahn/up/commit/ca534299c5c0930eec1e097784d4c84448c90b25))
+- link: replace identical existing files without backing them up ([61216d8](https://github.com/gibfahn/up/commit/61216d8cb33bd0cc12ad42d10fb2c0c7586b8ae9))
+- logs: add `up logs` to show what a running `up run` is doing ([527f776](https://github.com/gibfahn/up/commit/527f776919b44dde09b6eafb234e907548952cec))
+- tasks: show console output for bootstrap tasks ([a5de4d8](https://github.com/gibfahn/up/commit/a5de4d8d1ea0af625222f1181d744998dfdf58a3))
+
 ## [0.18.1](https://github.com/gibfahn/up/releases/tag/0.18.1) (2025-10-21)
 
 ### Bug Fixes

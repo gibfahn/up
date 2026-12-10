@@ -21,6 +21,7 @@ This document contains the help content for the `up` command-line program.
 * [`up doc manpages`↴](#up-doc-manpages)
 * [`up doc markdown`↴](#up-doc-markdown)
 * [`up list`↴](#up-list)
+* [`up logs`↴](#up-logs)
 * [`up faketty`↴](#up-faketty)
 
 ## `up`
@@ -49,6 +50,7 @@ For debugging, run with `RUST_LIB_BACKTRACE=1` to show error/panic traces. Logs 
 * `self` — Update the up CLI itself
 * `doc` — Generate various docs or completions for up
 * `list` — List available tasks
+* `logs` — Show what the current `up run` is doing, or view task logs
 * `faketty` — Runs a command in a fake tty
 
 ###### **Options:**
@@ -58,7 +60,7 @@ For debugging, run with `RUST_LIB_BACKTRACE=1` to show error/panic traces. Logs 
   Default value: `up=info`
 * `--temp-dir <TEMP_DIR>` — Temporary directory to use for logs, fifos, and other intermediate artifacts.
 
-  Default value: `/var/folders/s9/2z6dr_bd0c75bg_25gn30zbr0000gn/T/up`
+  Default value: `/var/folders/wx/j1k8jgyd6dvb50g55r7_1f1c0000gn/T/up`
 * `--file-log-level <FILE_LOG_LEVEL>` — Set the file logging level explicitly (options: off, error, warn, info, debug, trace)
 
   Default value: `trace`
@@ -378,6 +380,37 @@ List available tasks
    EXAMPLES:
 
    ❯ up run --exclude-tasks=brew,slowtask --exclude-tasks=otherslowtask
+
+
+
+## `up logs`
+
+Show what the current `up run` is doing, or view task logs.
+
+Shows the most recent running `up run`, or the most recent run if none are running. If the run is still going and stdout is a terminal, keeps refreshing until the run finishes.
+
+EXAMPLES:
+
+❯ up logs           # Show the latest output of each running task.
+
+❯ up logs --once    # Print the current state once and exit.
+
+❯ up logs --all     # Show the state of all tasks, with their last line of output.
+
+❯ up logs brew      # View the brew task's output in less.
+
+❯ up logs brew rust # View the brew and rust tasks' output in tmux panes.
+
+**Usage:** `up logs [OPTIONS] [TASKS]...`
+
+###### **Arguments:**
+
+* `<TASKS>` — Tasks to view the output of. One task is opened in less, multiple tasks are opened in a new tmux session with a pane per task.
+
+###### **Options:**
+
+* `-o`, `--once` — Print the current state once and exit, rather than refreshing until the run finishes. Implied if stdout is not a terminal
+* `-a`, `--all` — Show a table of all tasks (including finished and queued ones), rather than the output of running tasks
 
 
 
